@@ -1,68 +1,121 @@
-# Andr36oid Android 11 for Anbernic RG34XX SP
+# AnberDroid for Anbernic RG34XX SP
 
-An experimental community port of Andr36oid to the **Anbernic RG34XX SP (Allwinner H700)**, with Daijishō as the default launcher. This is regular Android 11 rather than Android TV.
+**AnberDroid** is an experimental community Android 11 port for the **Anbernic RG34XX SP (Allwinner H700)**, with Daijishō as the initial launcher. It builds on Andr36oid and other upstream projects credited below.
 
-I have flashed and booted this build on my own RG34XX SP with the **v2 LCD panel**. Version 43 also works on my device with the USB startup correction. Other panel revisions and other Anbernic models have not been confirmed.
+This is standard Android 11. The current development build uses the existing Linux 4.9.170 kernel with device-specific adaptations.
 
-## Download
+## Downloads and release status
 
-**[Download v43 from GitHub Releases](https://github.com/icameronrb/RG34XXSP-Andr36oid/releases/tag/v43)**. Choose `RG34XXSP-Andr36oid-Android11-v43-complete.img.gz` under Assets. This is a complete image; earlier patches are not required.
+**[Browse releases and installation instructions](https://github.com/icameronrb/RG34XXSP-AnberDroid/releases)**
 
-The [earlier OneDrive sharing link](https://1drv.ms/u/c/74a5f0ffe2189a45/IQBpgC47xe8WQZ0QPKg9RvJmAUaSGnKH0G0z7gTYO-0aOhQ?e=5cU8wj) was used for the previous build. Use the GitHub v43 release for this version.
+The repository has been renamed to AnberDroid. Older release filenames still contain Andr36oid; those files have not been rebuilt simply by renaming the project.
 
-## Experimental video-playback patch (V48)
+- **[v43 complete image](https://github.com/icameronrb/RG34XXSP-AnberDroid/releases/tag/v43):** the previously published full Android 11 image.
+- **[v48 video-playback patch](https://github.com/icameronrb/RG34XXSP-AnberDroid/releases/tag/v48-video-patch):** a vendor-only patch for the original v43 image. Follow its compatibility checks and instructions.
+- **New AnberDroid build:** development and device testing are in progress. The combined build with root, ZRAM controls, updated branding and the updater has **not yet been published**. The older downloads do not contain every feature described below.
 
-[Download the V48 video-playback patch and installation instructions](https://github.com/icameronrb/RG34XXSP-Andr36oid/releases/tag/v48-video-patch). This is a vendor-only patch for the original **V43 complete image**, not a complete firmware image. It stops on V44–V47 vendor test builds.
+Use each release's own instructions and checksums. A partition patch or APK is not a complete bootable SD-card image.
 
-Video playback failures were reported across apps. Diagnosis in YouTube for Android TV found a missing shared-memory allocator service blocking the Allwinner hardware decoder. Starting that service restored smooth 720p AVC playback, including pause/resume and seeking; the patch makes startup automatic without forcing software decoding. **Automatic startup on the new patch still needs a hardware boot test**, and other codecs/players have not all been tested. It remains experimental. The separate intermittent USB resume/MTP issue is not fixed by this patch.
+## New AnberDroid development features
 
-## What works on the tested handheld
+| Feature | Current status |
+| --- | --- |
+| RAM Expansion 2.0 | Working ZRAM with adjustable presets; 2 GiB logical LZ4 ZRAM tested on the development handheld. |
+| Optional SD-backed swap | Available as an experimental option; disabled in the current configuration to avoid additional SD writes. |
+| Magisk root | Integrated and tested with an Android app root request. Apps require approval through Magisk. |
+| RetroArch controller fix | Tested live; a built-in controller profile and persistent setup are prepared for the next build. |
+| Video playback fix | Allocator service starts automatically on the tested firmware; hardware-decoded 720p AVC playback verified. |
+| YouTube TV volume fix | Companion accessibility service tested with the handheld's physical volume buttons. |
+| AnberDroid branding and quick start | Updated apps installed and checked on the device, with an RG34XX SP-specific guide and About console labels. |
+| Settings cleanup | Unused USB mode beta entry disabled on the test device; permanent startup configuration remains part of build integration. |
+| AnberDroid Updater | Installed and successfully checks this repository. Signed update packaging is implemented; installation and recovery testing remain before release. |
 
-- Display and graphics on the v2 panel; audio.
+These results describe the development handheld and prepared changes, not a completed public release or a guarantee for every hardware revision.
+
+### RAM Expansion 2.0: how ZRAM works
+
+ZRAM stores compressed memory pages in physical RAM. A **2 GiB ZRAM setting is a logical capacity**, not 2 GiB of additional physical RAM. Actual memory savings depend on compression, workload and CPU overhead.
+
+The control app supports logical presets from **256 MiB to 2 GiB** in the current implementation. The 2 GiB preset has booted and worked under light use on the tested 1 GB handheld; sustained heavy-load validation is still pending. Larger settings are not automatically faster or more stable.
+
+SD-backed swap is separate from ZRAM. It uses card storage and creates additional writes; it is optional and currently off. ZRAM alone does not write swapped pages to the SD card.
+
+### Root access
+
+The development build includes Magisk and its manager app so Android apps can request root. Review requests in Magisk's Superuser section and grant access only to apps you intend to trust.
+
+Root requests have been tested. Magisk still reports a preinit-related environment warning, and general module compatibility has not been established. This is being checked before the first updater-enabled release.
+
+### AnberDroid Updater
+
+The updater points to **[icameronrb/RG34XXSP-AnberDroid](https://github.com/icameronrb/RG34XXSP-AnberDroid)**. It checks compatible release metadata and verifies signed metadata and package hashes.
+
+The initial update format is intended for cumulative vendor configuration and bundled app updates through Magisk. It does **not** provide full-image, kernel or boot-partition updates. Root installation, reboot behavior and recovery still need end-to-end testing.
+
+The update channel starts with the first updater-enabled AnberDroid build. Older releases will continue to use their supplied installation tools. Until a newer compatible signed update is published, “No newer compatible AnberDroid update is published” is expected.
+
+## Handheld features
+
+Previously tested features include:
+
+- Display and graphics on the v2 LCD panel, plus audio.
 - D-pad, buttons, Home/menu and volume controls.
-- Both analog sticks, with full-range calibration.
-- Lid-close sleep and lid-open wake; long-press power menu.
+- Both analog sticks with full-range calibration.
+- Lid-close sleep, lid-open wake and the long-press power menu.
 - Wi-Fi and built-in Bluetooth.
-- USB file transfer (MTP) and ADB debugging, with a USB startup correction in v43.
-- Joystick mouse/cursor mode: **hold Menu (M) and press X**.
-- Daijishō as the initial launcher, with Andr36oid Launcher available as an option.
-- A preinstalled **Controller Tester** app for checking buttons and stick movement.
+- USB file transfer (MTP) and ADB debugging, including the v43 USB startup correction.
+- Joystick mouse/cursor mode.
+- Daijishō as the initial launcher, with the original upstream launcher available as an alternative.
+- Controller Tester for checking buttons and stick movement.
 - Automatic first-boot storage expansion for apps and ROMs.
 
-The stock CPU frequency settings are retained; this port does not add an overclock. The old approximately 2GB stock ROM partition has been replaced with a small 128MiB boot/log partition. Remaining card capacity is used for Android storage. A tested 64GB card reported approximately 56GB total Android storage after expansion.
+Stock CPU frequency settings are retained. The port does not add an overclock. A tested 64 GB card reported approximately 56 GB total Android storage after expansion.
+
+The development unit has a v2 panel and 1 GB RAM. Other panel and memory variants, including 512 MB and 2 GB units, have not been independently validated by this project. Do not assume the same ZRAM preset suits every variant.
 
 ## Installation
 
-1. Back up the selected microSD card. **Flashing erases that card.** Use a spare, reliable 32GB or larger card.
-2. Download the v43 `.img.gz` file and optionally verify the SHA-256 below.
-3. Flash it using an image writer such as [balenaEtcher](https://etcher.balena.io/). If your writer does not accept `.img.gz`, extract the `.img` first. Select the correct card carefully.
-4. Safely eject the card and put it in the handheld's **TF1** slot.
-5. Boot and allow up to 15 minutes on the first startup for storage checks and expansion. If a restart is requested, restart once to finish.
-6. Configure Daijishō and add your own games. No personal ROM collection is included.
+For the currently published **v43 complete image**:
 
-Android app storage uses ext4. To browse files in Windows, boot Android, unlock the handheld, connect a USB data cable and select **File transfer/MTP**. Windows cannot browse the Android partition directly through a card reader.
+1. Back up the selected microSD card. **Flashing erases that card.** Use a spare, reliable card of at least 32 GB.
+2. Download the complete image from the [v43 release](https://github.com/icameronrb/RG34XXSP-AnberDroid/releases/tag/v43) and verify its checksum.
+3. Flash the complete `.img.gz` with a compatible image writer. If necessary, extract the `.img` first. Select the correct card carefully.
+4. Safely eject the card and insert it into **TF1**.
+5. Allow up to 15 minutes on first boot for storage checks and expansion. Restart once if requested.
+6. Configure the launcher and add your own games. No personal ROM collection is included.
 
-## Controls
+For the v48 patch, use its release-specific instructions. New AnberDroid releases will supply their own installation and upgrade instructions.
+
+Android app storage uses ext4. For Windows file access, boot Android, connect a USB data cable and select **File transfer/MTP**. Windows cannot browse the Android partition directly through a card reader. Intermittent USB resume/MTP behavior remains under investigation.
+
+## Controls and quick start
 
 - **Menu (M):** Home.
 - **Menu + X:** toggle cursor mode.
-- In cursor mode: right stick moves the pointer, left stick scrolls, A or R1 left-clicks.
-- Mouse mode can also be selected in **Settings → Joystick mouse**.
-- Open **Controller Tester** from the app list to check buttons and analog sticks.
+- In cursor mode, the right stick moves the pointer, the left stick scrolls, and **A or R1** left-clicks.
+- Cursor mode is also available through **Settings → Joystick mouse**.
+- Open **Controller Tester** to check input.
+- The revised in-device quick start guide covers the RG34XX SP controls, storage, memory settings and root access.
 
-## What changed in v43?
+The RetroArch fix reserves the built-in controller by name to avoid selecting another Android input device with overlapping identifiers. External controllers and individual emulator/core mappings may still need configuration.
 
-Version 41 could expose USB interfaces while Android's active file-transfer service was not initialized. Windows would sometimes stay at “Connecting to device,” especially after a restart.
+The YouTube TV volume companion needs its accessibility service enabled. It handles physical volume keys while that app is in the foreground and adjusts Android's media volume.
 
-Version 43 changes the USB startup scripts to request MTP through Android's USB service, including MTP alongside ADB when debugging is enabled. It retains the hardware fixes, apps and cursor controls from v41. Music files were not removed.
+## Known limitations and reporting
 
-The complete image passed a full decompression and byte comparison against its sources, partition-table checks and filesystem checks. The new USB scripts passed 13 simulated regression scenarios. The maintainer has reported v43 working on the handheld; this is not a guarantee of compatibility or long-term stability on every unit. Please report the panel revision, build version and steps to reproduce any issue.
+- Experimental firmware; compatibility and long-term stability vary by hardware revision.
+- Video testing verified 720p AVC playback, including the existing allocator fix. Some high-bitrate content failed testing; not all codecs, players or streaming apps are verified.
+- Heavy memory-pressure testing, other RAM variants and updater installation/recovery validation remain outstanding.
+- The upcoming combined release still needs final build integration and boot testing.
+- Charging cutoff and thermal protection have not been independently validated on this Android port.
 
-## Experimental — use at your own risk
+Please [report issues](https://github.com/icameronrb/RG34XXSP-AnberDroid/issues) with your build version, panel/RAM revision, steps to reproduce, and relevant logs when available.
 
-This is unofficial, experimental firmware, provided as-is without warranty. **I am not responsible for damage to your device, SD card, battery, lost data or any other loss resulting from its use.** Back up your data and use a spare card. This project is not endorsed by Anbernic or the upstream projects credited below.
+## Experimental firmware
 
-Charging cutoff and thermal protection have **not** been independently validated on this Android port. Retaining stock kernel settings does not establish battery safety. Treat this as an experimental build and monitor charging.
+This is unofficial firmware, provided as-is without warranty. Back up your data and keep a working fallback card. Flashing and root-level changes can cause data loss or an unbootable installation.
+
+This project is not endorsed by Anbernic or the upstream projects credited below.
 
 ## Credits and sources
 
@@ -82,9 +135,12 @@ This port depends on substantial work by other developers. Credit for their proj
 
 Third-party components retain their own licenses and ownership. These links identify upstream projects and research references; this repository does not claim to contain a complete source tree or reproducible build system for every bundled component.
 
-## SHA-256
 
-Compressed image (`RG34XXSP-Andr36oid-Android11-v43-complete.img.gz`):
+## Legacy v43 SHA-256
+
+These checksums apply only to the published v43 complete image, not to the upcoming AnberDroid build.
+
+Compressed file: `RG34XXSP-Andr36oid-Android11-v43-complete.img.gz`
 
 ```text
 67681fd18292427b829063b1fcc93f3c4b8fbe6948eed65a69ea6e9f30979e31
