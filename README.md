@@ -2,7 +2,7 @@
 
 ![AnberDroid logo](assets/branding/anberdroid-logo.jpeg)
 
-<img src="assets/branding/anberdroid-emblem.png" alt="AnberDroid emblem" width="240">
+
 
 
 **AnberDroid** is an experimental community Android 11 port for the **Anbernic RG34XX SP (Allwinner H700)**, with Daijishō as the initial launcher. It builds on Andr36oid and other upstream projects credited below.
