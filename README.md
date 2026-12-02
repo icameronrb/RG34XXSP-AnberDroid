@@ -144,6 +144,16 @@ This port depends on substantial work by other developers. Credit for their proj
 
 Third-party components retain their own licenses and ownership. These links identify upstream projects and research references; this repository does not claim to contain a complete source tree or reproducible build system for every bundled component.
 
+Legal Disclaimer & Artwork Attribution
+
+AnberDroid is an independent, unofficial community project and is not affiliated with, endorsed by, or sponsored by Google or Anbernic.
+
+Android is a trademark of Google LLC.
+
+The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.
+
+https://creativecommons.org/licenses/by/3.0/
+
 
 ## Legacy v43 SHA-256
 
