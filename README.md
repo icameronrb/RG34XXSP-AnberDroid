@@ -53,13 +53,15 @@ Root requests have been tested. Magisk still reports a preinit-related environme
 
 ### AnberDroid Updater and RC1 checkpoint
 
-The hardware-tested development checkpoint is **Android 11 RC1 Build 106**, with sanitized vendor, **recovery v22**, **Magisk 30.7**, and **updater v9**. The private signed 105-to-106 OTA installed and booted successfully. Rollback was verified, the completed 106 transaction was archived, and the legacy finalization guard was removed.
+The hardware-tested development checkpoint is **Android 11 RC1 Build 106**, with sanitized vendor, **recovery v22**, **Magisk 30.7**, and **updater v9**. The private signed 105-to-106 OTA installed and booted successfully. Rollback was verified, the completed 106 transaction was archived, and the legacy finalization guard was removed. Unattended boot-only v9 finalization still needs independent verification.
 
-Unattended boot-only v9 finalization still needs independent verification. The current updater uses the private test repository and development-card restrictions. Public repository support and device/layout validation require integration and testing before distribution.
+A **complete fresh-install RC1 image candidate** has now been assembled and uploaded to a private GitHub release draft with SHA-256 checksums and release notes. Both GPT copies, component readback and full gzip decompression passed offline verification. Spare-card boot testing and redistribution review remain pending. The candidate is not yet a public download.
 
-The upcoming RC1 release requires a clean fresh-install microSD image assembled from reviewed bootloader, partition table, system, vendor, recovery and userdata templates. Clean-image offline verification, spare-card boot validation, credential removal, signing review and redistribution-license review remain pending. The existing 106 vendor OTA ZIP serves the private test checkpoint.
+The candidate includes public updater v10, the approved boot splash and updater/guide emblem, non-debuggable helper release builds, and a fresh userdata filesystem. Public update discovery uses this repository without a token. The generalized installer and finalizer retain signed metadata, payload hashes, source-partition checks and rollback verification. Public v10 installation and background finalization still need their own end-to-end hardware test.
 
-The full logo and compact emblem above are the approved AnberDroid artwork. Boot splash and app-icon integration are planned for the RC1 image. These repository images preserve the supplied artwork.
+The raw image is **12,240,027,648 bytes**, requiring a card with at least that usable capacity, normally nominal **16 GB or larger**. Layout and expansion checks cover simulated nominal 16 GB through 1 TB capacities, including a 15,931,539,456-byte card. Physical testing across capacities remains pending. The candidate places misc and recovery before userdata so expansion can preserve them.
+
+The updater and volume helper use a dedicated release certificate. System-integrated guide/branding apps retain the inherited Android platform test certificate for compatibility. Private signing keys and passwords are excluded from image assets. Third-party redistribution permissions and corresponding-source packaging remain under review, so this is a preparation draft.
 
 ## Handheld features
 
