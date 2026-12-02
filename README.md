@@ -1,5 +1,10 @@
 # AnberDroid for Anbernic RG34XX SP
 
+![AnberDroid logo](assets/branding/anberdroid-logo.jpeg)
+
+<img src="assets/branding/anberdroid-emblem.png" alt="AnberDroid emblem" width="240">
+
+
 **AnberDroid** is an experimental community Android 11 port for the **Anbernic RG34XX SP (Allwinner H700)**, with Daijishō as the initial launcher. It builds on Andr36oid and other upstream projects credited below.
 
 This is standard Android 11. The current development build uses the existing Linux 4.9.170 kernel with device-specific adaptations.
@@ -46,13 +51,15 @@ The development build includes Magisk and its manager app so Android apps can re
 
 Root requests have been tested. Magisk still reports a preinit-related environment warning, and general module compatibility has not been established. This is being checked before the first updater-enabled release.
 
-### AnberDroid Updater
+### AnberDroid Updater and RC1 checkpoint
 
-The updater points to **[icameronrb/RG34XXSP-AnberDroid](https://github.com/icameronrb/RG34XXSP-AnberDroid)**. It checks compatible release metadata and verifies signed metadata and package hashes.
+The hardware-tested development checkpoint is **Android 11 RC1 Build 106**, with sanitized vendor, **recovery v22**, **Magisk 30.7**, and **updater v9**. The private signed 105-to-106 OTA installed and booted successfully. Rollback was verified, the completed 106 transaction was archived, and the legacy finalization guard was removed.
 
-The initial update format is intended for cumulative vendor configuration and bundled app updates through Magisk. It does **not** provide full-image, kernel or boot-partition updates. Root installation, reboot behavior and recovery still need end-to-end testing.
+Unattended boot-only v9 finalization still needs independent verification. The current updater uses the private test repository and development-card restrictions. Public repository support and device/layout validation require integration and testing before distribution.
 
-The update channel starts with the first updater-enabled AnberDroid build. Older releases will continue to use their supplied installation tools. Until a newer compatible signed update is published, “No newer compatible AnberDroid update is published” is expected.
+The upcoming RC1 release requires a clean fresh-install microSD image assembled from reviewed bootloader, partition table, system, vendor, recovery and userdata templates. Clean-image offline verification, spare-card boot validation, credential removal, signing review and redistribution-license review remain pending. The existing 106 vendor OTA ZIP serves the private test checkpoint.
+
+The full logo and compact emblem above are the approved AnberDroid artwork. Boot splash and app-icon integration are planned for the RC1 image. These repository images preserve the supplied artwork.
 
 ## Handheld features
 
