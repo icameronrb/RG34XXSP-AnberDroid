@@ -188,3 +188,9 @@ These screenshots are from the AnberDroid development handheld.
 ![Boot animation choices in AnberDroid settings](assets/screenshots/boot-animation-choices.png)
 
 The boot animation selector currently has a known issue: choosing another style does not yet change the animation. A fix is in progress.
+
+### Startup logo styles
+
+This overview shows representative frames from the six included startup animations. The boot animation selector currently has a known issue: choosing another style does not yet change the animation. A fix is in progress.
+
+![AnberDroid startup logo styles: Racing, Pulse, Orbit, Circuit, Pixel Wave, and Breathing Logo](assets/screenshots/boot-style-overview.png)
