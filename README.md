@@ -170,3 +170,21 @@ Uncompressed `.img`:
 ```text
 756609773bb05e1672de69d8c44c4ef75c2b54225e090c248b43fb702e10d2a8
 ```
+
+## Screenshots
+
+These screenshots are from the AnberDroid development handheld.
+
+### Android settings
+
+![AnberDroid settings home](assets/screenshots/settings-home.png)
+
+### Quick start guide
+
+![AnberDroid quick start guide](assets/screenshots/quick-start-guide.png)
+
+### Boot animation choices
+
+![Boot animation choices in AnberDroid settings](assets/screenshots/boot-animation-choices.png)
+
+The boot animation selector currently has a known issue: choosing another style does not yet change the animation. A fix is in progress.
