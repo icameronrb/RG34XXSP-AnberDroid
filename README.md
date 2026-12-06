@@ -187,7 +187,7 @@ These screenshots are from the AnberDroid development handheld.
 
 ![Boot animation choices in AnberDroid settings](assets/screenshots/boot-animation-choices.png)
 
-The boot animation selector currently has a known issue: choosing another style does not yet change the animation. A fix is in progress.
+The boot animation selector currently has a known bug.
 
 ### Startup logo styles
 
