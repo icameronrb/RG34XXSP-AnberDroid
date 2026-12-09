@@ -136,8 +136,6 @@ on boot
     write /proc/sys/kernel/timer_migration 0
     write /sys/kernel/debug/tracing/tracing_on 0
     write /sys/kernel/tracing/tracing_on 0
-    # Prevent Allwinner H700 un-wakeable mem suspend while keeping screen-off + 480MHz + radio-cut sleep
-    write /sys/power/wake_lock rg34xx_no_mem_suspend
     # Keep wireless ADB TCP port 5555 enabled across reboots
     setprop service.adb.tcp.port 5555
 
@@ -214,9 +212,20 @@ service rg34xx-lid-sleep /system/bin/sh /vendor/bin/rg34xx-lid-sleep.sh
     disabled
 
 on property:sys.boot_completed=1
+    # Safe Performance Boost (stock voltage, factory-validated OPP tables)
     write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor schedutil
-    write /sys/devices/system/cpu/cpufreq/policy0/schedutil/up_rate_limit_us 1000
-    write /sys/devices/system/cpu/cpufreq/policy0/schedutil/down_rate_limit_us 10000
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq 1512000
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq 1008000
+    write /sys/devices/system/cpu/cpufreq/policy0/schedutil/up_rate_limit_us 500
+    write /sys/devices/system/cpu/cpufreq/policy0/schedutil/down_rate_limit_us 25000
+    # Unlock Mali-G31 GPU from stuck 420 MHz floor to 552-648 MHz (+31% to +54% GPU boost)
+    write /sys/class/devfreq/gpu/max_freq 648000000
+    write /sys/class/devfreq/gpu/min_freq 552000000
+    write /sys/class/devfreq/gpu/polling_interval 20
+    write /sys/devices/platform/gpu/scenectrl/command 1
+    # Raise premature 60C passive throttle to 72C/82C (115C critical cutoff untouched)
+    write /sys/class/thermal/thermal_zone0/trip_point_0_temp 72000
+    write /sys/class/thermal/thermal_zone0/trip_point_1_temp 82000
     start rg34xx-hidl-memory
     start joyMouse
     start rg34xx-lid-sleep
@@ -292,7 +301,10 @@ enter_deep_sleep() {
     if [ -r /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq ]; then
         cur_max="$(cat /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq 2>/dev/null)"
         [ -n "$cur_max" ] && [ "$cur_max" -gt 480000 ] 2>/dev/null && printf '%s\n' "$cur_max" > /dev/.rg34xx_saved_max_freq
+        printf '480000\n' > /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq 2>/dev/null
         printf '480000\n' > /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq 2>/dev/null
+        printf '0\n' > /sys/devices/platform/gpu/scenectrl/command 2>/dev/null
+        printf '420000000\n' > /sys/class/devfreq/gpu/min_freq 2>/dev/null
     fi
     printf '0\n' > /dev/cpuset/top-app/cpus 2>/dev/null
     printf '0\n' > /dev/cpuset/foreground/cpus 2>/dev/null
@@ -330,6 +342,10 @@ exit_deep_sleep() {
     fi
     [ -z "$saved_max" ] && saved_max=1512000
     printf '%s\n' "$saved_max" > /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq 2>/dev/null
+    printf '1008000\n' > /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq 2>/dev/null
+    printf '648000000\n' > /sys/class/devfreq/gpu/max_freq 2>/dev/null
+    printf '552000000\n' > /sys/class/devfreq/gpu/min_freq 2>/dev/null
+    printf '1\n' > /sys/devices/platform/gpu/scenectrl/command 2>/dev/null
     printf '0-3\n' > /dev/cpuset/top-app/cpus 2>/dev/null
     printf '0-3\n' > /dev/cpuset/foreground/cpus 2>/dev/null
     printf '0-1\n' > /dev/cpuset/system-background/cpus 2>/dev/null
