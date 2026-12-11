@@ -1,0 +1,29 @@
+name: Release AnberDroid Tweaks
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'anberdroid-tweaks-v*'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Publish AnberDroid Tweaks Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "$TAG" = "main" ] || [ -z "$TAG" ]; then
+            TAG="anberdroid-tweaks-v1.0.0"
+          fi
+          gh release view "$TAG" >/dev/null 2>&1 && gh release delete "$TAG" -y || true
+          gh release create "$TAG" \
+            apps/AnberDroidTweaks/build/AnberDroidTweaks.apk \
+            apps/AnberDroidTweaks/build/AnberDroidTweaks.apk.sha256 \
+            --title "AnberDroid Tweaks ($TAG)" \
+            --notes-file apps/AnberDroidTweaks/README.md \
+            --target "$GITHUB_SHA"
