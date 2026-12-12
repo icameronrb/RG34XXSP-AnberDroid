@@ -1,0 +1,8 @@
+# Unused background apps & sync services safe to disable on Anbernic RG34XX SP
+com.google.android.syncadapters.calendar
+com.google.android.syncadapters.contacts
+com.android.gallery3d
+org.andr36oid.rgblights
+org.andr36oid.statuslight
+org.andr36oid.emmc
+org.andr36oid.cardcheck
