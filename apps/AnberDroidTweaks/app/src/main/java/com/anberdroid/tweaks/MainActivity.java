@@ -31,16 +31,6 @@ public class MainActivity extends Activity {
     private Button bootBtn;
     private final List<RowHolder> rows = new ArrayList<>();
     private KernelController.Snapshot latestSnapshot = new KernelController.Snapshot();
-    private boolean isVisible = false;
-
-    private final Runnable pollRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (!isVisible) return;
-            refreshState(false);
-            handler.postDelayed(this, 2500);
-        }
-    };
 
     private static final class RowHolder {
         final String key;
@@ -92,11 +82,13 @@ public class MainActivity extends Activity {
         Button balBtn = makePresetButton("Balanced", v -> runPreset("balanced", "Balanced"));
         Button batBtn = makePresetButton("Battery", v -> runPreset("battery", "Battery Saver"));
         bootBtn = makePresetButton("Boot: OFF", v -> toggleBoot());
+        Button refreshBtn = makePresetButton("Refresh", v -> refreshState(true));
 
         bar.addView(maxBtn, weightLp(1f, dp(4)));
         bar.addView(balBtn, weightLp(1f, dp(4)));
         bar.addView(batBtn, weightLp(1f, dp(4)));
-        bar.addView(bootBtn, weightLp(1f, 0));
+        bar.addView(bootBtn, weightLp(1f, dp(4)));
+        bar.addView(refreshBtn, weightLp(1f, 0));
         root.addView(bar);
 
         // Scrollable Tweak List
@@ -124,26 +116,54 @@ public class MainActivity extends Activity {
                 () -> showPicker("Online Cores", KernelController.CORE_COUNTS, KernelController.CORE_COUNTS, "cores"));
         addTweakRow(list, "cpu_idle_dis", "CPU Deep Idle (state1)", "Disable for lowest latency; enable to save battery",
                 () -> showPicker("CPU Deep Idle", new String[]{"Enabled (0)", "Disabled (1)"}, new String[]{"0", "1"}, "cpu_idle_dis"));
+        addTweakRow(list, "thermal_trip", "Thermal Throttle Limit", "Higher limit delays throttling (watch shell heat above 75°C)",
+                () -> showPicker("Thermal Throttle Limit", KernelController.THERMAL_TRIP_LABELS, KernelController.THERMAL_TRIP_VALS, "thermal_trip"));
 
-        addCategory(list, "Memory & ZRAM (1 GB RAM + 2 GB LZ4 ZRAM)");
-        addTweakRow(list, "swappiness", "VM Swappiness", "Higher (100) prefers LZ4 ZRAM over dropping cache",
+        addCategory(list, "Memory, ZRAM & RAM Expansion");
+        addTweakRow(list, "zram_size", "ZRAM Size (RAM Expansion)", "Virtual compressed RAM swap (persists via rg34xx-zram-controls)",
+                () -> showPicker("ZRAM Size", KernelController.ZRAM_SIZE_LABELS, KernelController.ZRAM_SIZES_MB, "zram_size"));
+        addTweakRow(list, "zram_algo", "ZRAM Compression", "lz4 is fastest on Cortex-A53",
+                () -> showPicker("ZRAM Algorithm", KernelController.ZRAM_ALGOS, KernelController.ZRAM_ALGOS, "zram_algo"));
+        addTweakRow(list, "mem_ext", "SD Memory Extension (Swapfile)", "Create/resize/remove SD-backed swap (rg34xx-memory-extension)",
+                () -> showPicker("SD Memory Extension", KernelController.MEM_EXT_LABELS, KernelController.MEM_EXT_SIZES_MB, "mem_ext"));
+        addTweakRow(list, "swappiness", "VM Swappiness", "60 avoids ZRAM thrashing and stuck controls in games",
                 () -> showPicker("VM Swappiness", KernelController.SWAPPINESS_VALS, KernelController.SWAPPINESS_VALS, "swappiness"));
+        addTweakRow(list, "min_free", "VM Min Free Memory (KB)", "12288 (12 MB) gives kswapd headroom before stalls",
+                () -> showPicker("Min Free Memory (KB)", KernelController.MIN_FREE_VALS, KernelController.MIN_FREE_VALS, "min_free"));
         addTweakRow(list, "cache_pressure", "VFS Cache Pressure", "Lower keeps file/ROM directory cache longer",
                 () -> showPicker("VFS Cache Pressure", KernelController.CACHE_PRESSURE_VALS, KernelController.CACHE_PRESSURE_VALS, "cache_pressure"));
         addTweakRow(list, "page_cluster", "Swap Page Cluster", "0 (1 page) is fastest for ZRAM",
                 () -> showPicker("Page Cluster", KernelController.PAGE_CLUSTER_LABELS, KernelController.PAGE_CLUSTER_VALS, "page_cluster"));
-        addTweakRow(list, "swapfile", "SD Card Swapfile (1 GB)", "Disable to prevent ZRAM overflow onto slow microSD",
-                () -> showPicker("SD Swapfile", new String[]{"Disabled", "Enabled"}, new String[]{"0", "1"}, "swapfile"));
 
         addCategory(list, "Storage I/O — microSD (TF1 / TF2)");
         addTweakRow(list, "io_sched", "I/O Scheduler", "noop or deadline is best for flash/microSD",
                 () -> showPicker("I/O Scheduler", KernelController.IO_SCHEDS, KernelController.IO_SCHEDS, "io_sched"));
         addTweakRow(list, "io_ra", "Read-Ahead Buffer (KB)", "256–512 KB helps large ROM/asset reads",
                 () -> showPicker("Read-Ahead (KB)", KernelController.IO_READ_AHEAD, KernelController.IO_READ_AHEAD, "io_ra"));
+        addTweakRow(list, "dirty_ratio", "SD Dirty Ratio (%)", "10% flushes writes sooner to reduce mid-game stalls",
+                () -> showPicker("Dirty Ratio (%)", KernelController.DIRTY_RATIO_VALS, KernelController.DIRTY_RATIO_VALS, "dirty_ratio"));
+        addTweakRow(list, "dirty_bg", "SD Dirty Background (%)", "3% starts background flushes early on TF1 microSD",
+                () -> showPicker("Dirty Background (%)", KernelController.DIRTY_BG_RATIO_VALS, KernelController.DIRTY_BG_RATIO_VALS, "dirty_bg"));
+        addTweakRow(list, "mmc_overhead", "SD Queue Overhead", "Optimized (Off) disables iostats & add_random on mmcblk*",
+                () -> showPicker("SD Queue Overhead", new String[]{"Optimized (Off)", "Stock (On)"}, new String[]{"1", "0"}, "mmc_overhead"));
 
-        addCategory(list, "Android UI");
+        addCategory(list, "Gaming & Services");
+        addTweakRow(list, "boost_ram", "Free RAM / Boost Now", "Kills idle background apps, compacts RAM, and drops caches",
+                () -> boostRam());
+        addTweakRow(list, "gms", "Play Store / GMS", "One-tap toggle: OFF reclaims ~300–800 MB RAM for gaming",
+                () -> toggleGms());
+
+        addCategory(list, "Android UI & Kernel");
         addTweakRow(list, "anim", "System Animation Scale", "0.5x or Off feels snappier on 720×480",
                 () -> showPicker("Animation Scale", KernelController.ANIM_LABELS, KernelController.ANIM_SCALES, "anim"));
+        addTweakRow(list, "printk", "Kernel Log Level", "4 (Warnings) or 3 (Errors) reduces kernel log noise",
+                () -> showPicker("Kernel Log Level", KernelController.PRINTK_LABELS, KernelController.PRINTK_VALS, "printk"));
+
+        addCategory(list, "Diagnostics (Read-Only)");
+        addTweakRow(list, "diag_keymint", "KeyMint Service", "Should be stopped (prevents 5-second crash loop)",
+                () -> refreshState(false));
+        addTweakRow(list, "diag_pusb", "Power/USB Boot Report", "Should be stopped (leftover 5-min diagnostic)",
+                () -> refreshState(false));
 
         scroll.addView(list);
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -177,15 +197,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        isVisible = true;
-        handler.post(pollRunnable);
-    }
-
-    @Override
-    protected void onPause() {
-        isVisible = false;
-        handler.removeCallbacks(pollRunnable);
-        super.onPause();
+        refreshState(false);
     }
 
     @Override
@@ -293,6 +305,36 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void boostRam() {
+        Toast.makeText(this, "Freeing RAM & compacting memory...", Toast.LENGTH_SHORT).show();
+        executor.execute(() -> {
+            KernelController.CmdResult res = KernelController.applyTweak(this, "boost_ram", "1");
+            handler.post(() -> {
+                Toast.makeText(this,
+                        res.code == 0 ? "RAM boosted & caches dropped" : "Boost failed: " + res.out,
+                        Toast.LENGTH_SHORT).show();
+                refreshState(false);
+            });
+        });
+    }
+
+    private void toggleGms() {
+        boolean nextEnable = !latestSnapshot.gmsEnabled;
+        executor.execute(() -> {
+            KernelController.CmdResult res = KernelController.applyTweak(this, "gms", nextEnable ? "1" : "0");
+            handler.post(() -> {
+                if (res.code == 0) {
+                    Toast.makeText(this,
+                            nextEnable ? "Play Store / GMS enabled" : "Play Store / GMS disabled (RAM freed)",
+                            Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, "Failed: " + res.out, Toast.LENGTH_SHORT).show();
+                }
+                refreshState(false);
+            });
+        });
+    }
+
     private void toggleBoot() {
         boolean next = !KernelController.isBootEnabled(this);
         executor.execute(() -> {
@@ -306,7 +348,7 @@ public class MainActivity extends Activity {
 
     private void refreshState(boolean showRootWarning) {
         executor.execute(() -> {
-            KernelController.Snapshot s = KernelController.readSnapshot();
+            KernelController.Snapshot s = KernelController.readSnapshot(this);
             handler.post(() -> {
                 latestSnapshot = s;
                 if (!s.hasRoot) {
@@ -319,7 +361,8 @@ public class MainActivity extends Activity {
                 telemetryView.setText(
                         "CPU " + KernelController.formatHzToMhz(s.cpuCur, true) +
                         " (" + s.cpuTempC + ") · GPU " + KernelController.formatHzToMhz(s.gpuCur, false) +
-                        " (" + s.gpuTempC + ") · Free " + s.memAvailMb +
+                        " (" + s.gpuTempC + ") · DDR " + s.ddrTempC + " · Bat " + s.batTempC +
+                        "\nFree " + s.memAvailMb +
                         " · ZRAM " + s.zramUsedMb + " (" + s.zramRatio + ")"
                 );
                 boolean bootOn = KernelController.isBootEnabled(this) || s.bootScriptExists;
@@ -356,8 +399,23 @@ public class MainActivity extends Activity {
                 case "cpu_idle_dis":
                     r.valueView.setText("1".equals(s.cpuIdleDisable) ? "Disabled" : "Enabled");
                     break;
+                case "thermal_trip":
+                    r.valueView.setText(formatThermal(s.thermalTrip0));
+                    break;
+                case "zram_size":
+                    r.valueView.setText("0".equals(s.zramSizeMb) ? "Off" : s.zramSizeMb + " MB");
+                    break;
+                case "zram_algo":
+                    r.valueView.setText(s.zramAlgo);
+                    break;
+                case "mem_ext":
+                    r.valueView.setText("0".equals(s.memExtMb) ? "Off" : s.memExtMb + " MB");
+                    break;
                 case "swappiness":
                     r.valueView.setText(s.swappiness);
+                    break;
+                case "min_free":
+                    r.valueView.setText(s.minFreeKb + " KB");
                     break;
                 case "cache_pressure":
                     r.valueView.setText(s.cachePressure);
@@ -365,19 +423,52 @@ public class MainActivity extends Activity {
                 case "page_cluster":
                     r.valueView.setText("0".equals(s.pageCluster) ? "0 (1 page)" : s.pageCluster);
                     break;
-                case "swapfile":
-                    r.valueView.setText("1".equals(s.swapfileOn) ? "Enabled" : "Disabled");
-                    break;
                 case "io_sched":
                     r.valueView.setText(s.ioSched);
                     break;
                 case "io_ra":
                     r.valueView.setText(s.ioReadAhead + " KB");
                     break;
+                case "dirty_ratio":
+                    r.valueView.setText(s.dirtyRatio + "%");
+                    break;
+                case "dirty_bg":
+                    r.valueView.setText(s.dirtyBgRatio + "%");
+                    break;
+                case "mmc_overhead":
+                    r.valueView.setText("1".equals(s.mmcOverheadOff) ? "Optimized" : "Stock");
+                    break;
+                case "boost_ram":
+                    r.valueView.setText("Run");
+                    break;
+                case "diag_keymint":
+                    r.valueView.setText(s.keymintSvc);
+                    r.valueView.setTextColor(Color.parseColor("stopped".equals(s.keymintSvc) ? "#76FF03" : "#FF5252"));
+                    break;
+                case "diag_pusb":
+                    r.valueView.setText(s.powerUsbSvc);
+                    r.valueView.setTextColor(Color.parseColor("stopped".equals(s.powerUsbSvc) ? "#76FF03" : "#FF5252"));
+                    break;
+                case "gms":
+                    r.valueView.setText(s.gmsEnabled ? "ON" : "OFF (Saved RAM)");
+                    r.valueView.setTextColor(Color.parseColor(s.gmsEnabled ? "#FFB300" : "#76FF03"));
+                    break;
                 case "anim":
                     r.valueView.setText(s.animScale + "x");
                     break;
+                case "printk":
+                    r.valueView.setText(s.printkLevel);
+                    break;
             }
+        }
+    }
+
+    private static String formatThermal(String raw) {
+        try {
+            int t0 = Integer.parseInt(raw.trim()) / 1000;
+            return t0 + "°C / " + (t0 + 10) + "°C";
+        } catch (NumberFormatException e) {
+            return "?";
         }
     }
 
