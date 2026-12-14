@@ -1,0 +1,8 @@
+# AnberDroid RG34XX SP relaxed lmkd thresholds for 1 GB RAM + ZRAM gaming
+ro.lmk.psi_partial_stall_ms=200
+ro.lmk.psi_complete_stall_ms=1200
+ro.lmk.thrashing_limit=80
+ro.lmk.thrashing_limit_decay=25
+ro.lmk.swap_free_low_percentage=10
+ro.lmk.kill_timeout_ms=500
+ro.lmk.kill_heaviest_task=true
