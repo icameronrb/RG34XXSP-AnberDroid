@@ -147,6 +147,14 @@ public class MainActivity extends Activity {
         addTweakRow(list, "mmc_overhead", "SD Queue Overhead", "Optimized (Off) disables iostats & add_random on mmcblk*",
                 () -> showPicker("SD Queue Overhead", new String[]{"Optimized (Off)", "Stock (On)"}, new String[]{"1", "0"}, "mmc_overhead"));
 
+        addCategory(list, "Power & Fake Suspend");
+        addTweakRow(list, "fake_suspend", "Fake Suspend (Keep USB/Wi-Fi Alive)", "Avoids deep sleep on lid close so MTP/ADB & Wi-Fi stay working",
+                () -> toggleFakeSuspend());
+        addTweakRow(list, "fake_park", "Fake Suspend Core Parking", "Parks CPU cores 1–3 offline while screen is off",
+                () -> toggleFakePark());
+        addTweakRow(list, "fake_shutdown", "Fake Suspend Auto-Shutdown", "Shuts down after delay on battery (skipped while charging)",
+                () -> pickFakeShutdown());
+
         addCategory(list, "Gaming & Services");
         addTweakRow(list, "boost_ram", "Free RAM / Boost Now", "Kills idle background apps, compacts RAM, and drops caches",
                 () -> boostRam());
@@ -197,6 +205,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (FakeSuspendService.isEnabled(this)) {
+            startForegroundService(new android.content.Intent(this, FakeSuspendService.class));
+        }
         refreshState(false);
     }
 
@@ -303,6 +314,33 @@ public class MainActivity extends Activity {
                 refreshState(false);
             });
         });
+    }
+
+    private void toggleFakeSuspend() {
+        boolean next = !FakeSuspendService.isEnabled(this);
+        FakeSuspendService.setEnabled(this, next);
+        Toast.makeText(this, next ? "Fake Suspend enabled" : "Fake Suspend disabled", Toast.LENGTH_SHORT).show();
+        updateRowValues(latestSnapshot);
+    }
+
+    private void toggleFakePark() {
+        boolean next = !FakeSuspendService.isCoreParkingEnabled(this);
+        FakeSuspendService.setCoreParkingEnabled(this, next);
+        Toast.makeText(this, next ? "Core parking enabled" : "Core parking disabled", Toast.LENGTH_SHORT).show();
+        updateRowValues(latestSnapshot);
+    }
+
+    private void pickFakeShutdown() {
+        final String[] labels = {"Off (Stay in Fake Suspend)", "5 minutes", "15 minutes", "30 minutes"};
+        final int[] mins = {0, 5, 15, 30};
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Fake Suspend Auto-Shutdown")
+                .setItems(labels, (d, which) -> {
+                    FakeSuspendService.setShutdownMinutes(this, mins[which]);
+                    updateRowValues(latestSnapshot);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void boostRam() {
@@ -438,6 +476,20 @@ public class MainActivity extends Activity {
                 case "mmc_overhead":
                     r.valueView.setText("1".equals(s.mmcOverheadOff) ? "Optimized" : "Stock");
                     break;
+                case "fake_suspend": {
+                    boolean on = FakeSuspendService.isEnabled(this);
+                    r.valueView.setText(on ? "ON" : "OFF");
+                    r.valueView.setTextColor(Color.parseColor(on ? "#76FF03" : "#8B949E"));
+                    break;
+                }
+                case "fake_park":
+                    r.valueView.setText(FakeSuspendService.isCoreParkingEnabled(this) ? "ON" : "OFF");
+                    break;
+                case "fake_shutdown": {
+                    int m = FakeSuspendService.getShutdownMinutes(this);
+                    r.valueView.setText(m <= 0 ? "Off" : m + " min");
+                    break;
+                }
                 case "boost_ram":
                     r.valueView.setText("Run");
                     break;
